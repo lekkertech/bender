@@ -160,7 +160,6 @@ export class OpenAIClient {
       const effort = reasoningEffort(this.model);
       if (effort) {
         req.reasoning_effort = effort;
-        req.verbosity = 'low';
       }
 
       // Newer chat completions parameter name
