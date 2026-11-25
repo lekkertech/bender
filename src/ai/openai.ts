@@ -32,6 +32,15 @@ export type ChatCompletionOpts = {
   logger?: LoggerLike;
 };
 
+const GPT5 = /^gpt-5/i;
+const GPT6 = /^gpt-6/i;
+
+function reasoningEffort(model: string): 'minimal' | 'none' | undefined {
+  if (GPT5.test(model)) return 'minimal';
+  if (GPT6.test(model)) return 'none';
+  return undefined;
+}
+
 export class OpenAIClient {
   private client: OpenAI | null;
   private model: string;
@@ -73,15 +82,15 @@ export class OpenAIClient {
         req.previous_response_id = opts.previousResponseId;
       }
 
-      // Only non-gpt-5 models support max_output_tokens; omit for gpt-5 family
-      if (!/^gpt-5/i.test(this.model)) {
+      if (!GPT5.test(this.model)) {
         req.max_output_tokens = maxTokens;
       }
-      // Disable reasoning for gpt-5 family; omit temperature for gpt-5
-      if (/^gpt-5/i.test(this.model)) {
-        req.reasoning = { effort: 'minimal' };
+      const effort = reasoningEffort(this.model);
+      if (effort) {
+        req.reasoning = { effort };
         req.text = { verbosity: 'low' };
-      } else if (opts.temperature !== undefined) {
+      }
+      if (opts.temperature !== undefined && !GPT5.test(this.model)) {
         req.temperature = temperature;
       }
 
@@ -144,13 +153,14 @@ export class OpenAIClient {
         messages: messages.map((m) => ({ role: m.role, content: m.content })),
       };
 
-      // Temperature: gpt-5 family may ignore/limit temperature; still pass when provided for non-gpt-5.
-      if (opts.temperature !== undefined && !/^gpt-5/i.test(this.model)) {
+      if (opts.temperature !== undefined && !GPT5.test(this.model)) {
         req.temperature = opts.temperature;
       }
 
-      if (/^gpt-5/i.test(this.model)){
-        req.reasoning_effort = 'minimal';
+      const effort = reasoningEffort(this.model);
+      if (effort) {
+        req.reasoning_effort = effort;
+        req.verbosity = 'low';
       }
 
       // Newer chat completions parameter name

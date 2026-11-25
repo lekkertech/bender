@@ -17,7 +17,7 @@ Define configuration via environment variables and keep secrets out of source co
 - `BOOM_ENTRY_WINDOW_MS`: Random mode only. How long the entry window stays open from 12:00:00 local, in milliseconds. Optional; default `600000` (10 minutes), i.e. entries count from 12:00:00 up to but not including 12:10:00. Points are assigned 5s after it shuts.
 - `BOOM_ANNOUNCE_GRACE_MS`: Legacy mode only. Delay in milliseconds between a full podium and the announcement, so out-of-order Slack delivery can still re-rank. Optional; default `15000`. `0` announces immediately.
 - `OPENAI_API_KEY`: Enable Chat feature (AI) when set.
-- `OPENAI_MODEL`: Defaults to `gpt-4.1-nano`. Override to another model if desired.
+- `OPENAI_MODEL`: Defaults to `gpt-6-luna`. Override to another model if desired.
 - `CHAT_ALLOWED_CHANNELS`: Optional override allowlist for the Chat feature; if unset, Chat responds in any channel the bot is a member of.
 - `CHAT_CONFIG`: Optional path to a JSON file defining default chat settings (e.g., `systemPrompt`, `temperature`, `maxTokens`). Defaults to `data/chat-config.json`. See `data/chat-config.json.example`.
 - Chat (in-memory, channel-scoped; respects DEFAULT_REPLY_MODE):
@@ -48,7 +48,7 @@ FEATURES=boom,chat
 
 # Chat feature (AI)
 OPENAI_API_KEY=sk-xxxx
-OPENAI_MODEL=gpt-4.1-nano
+OPENAI_MODEL=gpt-6-luna
 # CHAT_ALLOWED_CHANNELS=C0123,C0456
 # (If unset, Chat responds in any channel the bot is in)
 # CHAT_CONFIG=data/chat-config.json

@@ -85,7 +85,7 @@ function loadChatSettings() {
   const openaiApiKey = process.env.OPENAI_API_KEY;
   return {
     openaiApiKey,
-    openaiModel: process.env.OPENAI_MODEL || 'gpt-4.1-nano',
+    openaiModel: process.env.OPENAI_MODEL || 'gpt-6-luna',
     chatConfigPath: process.env.CHAT_CONFIG || 'data/chat-config.json',
     chatEnabled: parseBool(process.env.CHAT_ENABLED, !!openaiApiKey),
     chatHistoryMaxTurns: Number(process.env.CHAT_HISTORY_MAX_TURNS || 20),
