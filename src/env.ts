@@ -33,6 +33,8 @@ export type Config = {
 
   openaiApiKey?: string;
   openaiModel: string;
+  openrouterApiKey?: string;
+  openrouterModel: string;
 
   chatEnabled: boolean;
   chatHistoryMaxTurns: number;
@@ -83,11 +85,14 @@ function loadSlackTransport() {
 
 function loadChatSettings() {
   const openaiApiKey = process.env.OPENAI_API_KEY;
+  const openrouterApiKey = process.env.OPENROUTER_API_KEY;
   return {
     openaiApiKey,
     openaiModel: process.env.OPENAI_MODEL || 'gpt-6-luna',
+    openrouterApiKey,
+    openrouterModel: process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-lightning:free',
     chatConfigPath: process.env.CHAT_CONFIG || 'data/chat-config.json',
-    chatEnabled: parseBool(process.env.CHAT_ENABLED, !!openaiApiKey),
+    chatEnabled: parseBool(process.env.CHAT_ENABLED, !!(openaiApiKey || openrouterApiKey)),
     chatHistoryMaxTurns: Number(process.env.CHAT_HISTORY_MAX_TURNS || 20),
     chatHistoryMaxChars: Number(process.env.CHAT_HISTORY_MAX_CHARS || 16000),
     chatInputMaxChars: Number(process.env.CHAT_INPUT_MAX_CHARS || 4000),

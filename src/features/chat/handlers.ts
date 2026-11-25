@@ -15,7 +15,7 @@ import {
   clearChannelHistory,
 } from './state.js';
 import { updateDefaultPromptOnDisk, loadChatConfig } from './config.js';
-import { OpenAIClient } from '../../ai/openai.js';
+import type { ChatModel } from '../../ai/openai.js';
 import { RateLimiter } from '../../util/rateLimit.js';
 
 type Deps = {
@@ -23,7 +23,7 @@ type Deps = {
   chatCfgPath?: string;
   getDefaultChat: () => ChatDefaultConfig | null;
   setDefaultChat: (c: ChatDefaultConfig | null) => void;
-  ai: OpenAIClient;
+  ai: ChatModel;
   userLimiter: RateLimiter;
   channelLimiter: RateLimiter;
 };

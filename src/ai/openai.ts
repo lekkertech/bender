@@ -41,13 +41,33 @@ function reasoningEffort(model: string): 'minimal' | 'none' | undefined {
   return undefined;
 }
 
-export class OpenAIClient {
+export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
+const OPENROUTER_TIMEOUT_MS = 30_000;
+
+export interface ChatModel {
+  enabled(): boolean;
+  chatCompletion(messages: ChatMessage[], opts?: ChatCompletionOpts): Promise<string>;
+}
+
+export class OpenAIClient implements ChatModel {
   private client: OpenAI | null;
   private model: string;
+  private viaOpenRouter = false;
 
-  constructor(apiKey: string | undefined, model: string) {
-    this.client = apiKey ? new OpenAI({ apiKey }) : null;
+  constructor(apiKey: string | undefined, model: string, baseURL?: string) {
+    this.client = apiKey ? new OpenAI({ apiKey, baseURL }) : null;
     this.model = model;
+  }
+
+  static forOpenRouter(apiKey: string, model: string, baseURL = OPENROUTER_BASE_URL): OpenAIClient {
+    const c = new OpenAIClient(undefined, model);
+    c.client = new OpenAI({ apiKey, baseURL, maxRetries: 0, timeout: OPENROUTER_TIMEOUT_MS });
+    c.viaOpenRouter = true;
+    return c;
+  }
+
+  describe(): string {
+    return this.viaOpenRouter ? `openrouter:${this.model}` : this.model;
   }
 
   enabled(): boolean {
@@ -157,9 +177,11 @@ export class OpenAIClient {
         req.temperature = opts.temperature;
       }
 
-      const effort = reasoningEffort(this.model);
-      if (effort) {
-        req.reasoning_effort = effort;
+      if (this.viaOpenRouter) {
+        req.reasoning = { enabled: false };
+      } else {
+        const effort = reasoningEffort(this.model);
+        if (effort) req.reasoning_effort = effort;
       }
 
       // Newer chat completions parameter name

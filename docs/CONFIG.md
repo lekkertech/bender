@@ -16,12 +16,14 @@ Define configuration via environment variables and keep secrets out of source co
 - `BOOM_SCORING`: Which scoring mechanism the boom feature runs. `random` (default) gives every entrant in the fixed noon window a distinct point value; `legacy` restores the 3-2-1 podium. Any other value fails startup. A change takes effect at the next restart and applies only to days played after it: days already recorded keep the mechanism that scored them, so a week spanning a change sums each day under its own rules.
 - `BOOM_ENTRY_WINDOW_MS`: Random mode only. How long the entry window stays open from 12:00:00 local, in milliseconds. Optional; default `600000` (10 minutes), i.e. entries count from 12:00:00 up to but not including 12:10:00. Points are assigned 5s after it shuts.
 - `BOOM_ANNOUNCE_GRACE_MS`: Legacy mode only. Delay in milliseconds between a full podium and the announcement, so out-of-order Slack delivery can still re-rank. Optional; default `15000`. `0` announces immediately.
-- `OPENAI_API_KEY`: Enable Chat feature (AI) when set.
+- `OPENROUTER_API_KEY`: When set, chat goes to OpenRouter first, with reasoning disabled. A failed call (rate limit, timeout after 30s, provider error) falls back to OpenAI once.
+- `OPENROUTER_MODEL`: Defaults to `nvidia/nemotron-3.5-lightning:free` (free model, 20 requests/min, 1000/day on an account with purchased credits).
+- `OPENAI_API_KEY`: OpenAI chat; the fallback when `OPENROUTER_API_KEY` is set, the only provider otherwise.
 - `OPENAI_MODEL`: Defaults to `gpt-6-luna`. Override to another model if desired.
 - `CHAT_ALLOWED_CHANNELS`: Optional override allowlist for the Chat feature; if unset, Chat responds in any channel the bot is a member of.
 - `CHAT_CONFIG`: Optional path to a JSON file defining default chat settings (e.g., `systemPrompt`, `temperature`, `maxTokens`). Defaults to `data/chat-config.json`. See `data/chat-config.json.example`.
 - Chat (in-memory, channel-scoped; respects DEFAULT_REPLY_MODE):
-  - `CHAT_ENABLED` (default: true if `OPENAI_API_KEY` is set)
+  - `CHAT_ENABLED` (default: true if `OPENROUTER_API_KEY` or `OPENAI_API_KEY` is set)
   - `CHAT_HISTORY_MAX_TURNS` (default: 20)
   - `CHAT_HISTORY_MAX_CHARS` (default: 16000)
   - `CHAT_INPUT_MAX_CHARS` (default: 4000)
@@ -47,6 +49,8 @@ DEFAULT_REPLY_MODE=channel
 FEATURES=boom,chat
 
 # Chat feature (AI)
+OPENROUTER_API_KEY=sk-or-xxxx
+OPENROUTER_MODEL=nvidia/nemotron-3.5-lightning:free
 OPENAI_API_KEY=sk-xxxx
 OPENAI_MODEL=gpt-6-luna
 # CHAT_ALLOWED_CHANNELS=C0123,C0456

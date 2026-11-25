@@ -1,6 +1,7 @@
 import type { App } from '@slack/bolt';
 import type { Config } from '../../env.js';
 import { OpenAIClient } from '../../ai/openai.js';
+import { FallbackChat } from '../../ai/fallbackChat.js';
 import { RateLimiter } from '../../util/rateLimit.js';
 import { existsSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
@@ -23,7 +24,8 @@ export function registerChatFeature(app: App, cfg: Config) {
   const initialCfg = chatCfgPath && existsSync(chatCfgPath) ? loadChatConfig(chatCfgPath) : null;
   let defaultChat: ChatDefaultConfig | null = initialCfg?.default || initialCfg?.defaultChat || null;
 
-  const ai = new OpenAIClient(cfg.openaiApiKey, cfg.openaiModel);
+  const primary = cfg.openrouterApiKey ? OpenAIClient.forOpenRouter(cfg.openrouterApiKey, cfg.openrouterModel) : null;
+  const ai = new FallbackChat(primary, new OpenAIClient(cfg.openaiApiKey, cfg.openaiModel));
 
   // Rate limits: per-user 1/min, per-channel 20/min
   const userLimiter = new RateLimiter({ capacity: 1, refillTokens: 1, refillIntervalMs: 60_000 });
@@ -87,7 +89,7 @@ export function registerChatFeature(app: App, cfg: Config) {
           await client.chat.postEphemeral({
             channel: ev.channel,
             user: ev.user,
-            text: 'AI is not configured. Set OPENAI_API_KEY to enable chat.',
+            text: 'AI is not configured. Set OPENROUTER_API_KEY or OPENAI_API_KEY to enable chat.',
           });
         } catch {}
         return;
