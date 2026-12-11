@@ -1,7 +1,8 @@
 FROM node:lts AS build
+ARG UPDATE_DEPS=false
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN if [ "$UPDATE_DEPS" = true ]; then npm update; else npm ci; fi
 COPY tsconfig.json ./
 COPY src src
 RUN npm run build
@@ -20,7 +21,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && ln -sf "/usr/share/zoneinfo/$TZ" /etc/localtime && echo "$TZ" > /etc/timezone
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY --from=build /app/package.json /app/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist dist
 COPY data data

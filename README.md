@@ -133,7 +133,7 @@ pm2 status
 
 ### Option 3: Docker
 
-The `Dockerfile` builds the image: TypeScript compiled and the tests and typecheck run in a build stage, then a `node:lts-slim` runtime that runs as the `node` user (uid 1000) in `Africa/Johannesburg` time. `.github/workflows/image.yml` tests and builds it on every PR and pushes `ghcr.io/lekkertech/bender:sha-<commit>` on a push to `master` or `deploy-test/**`.
+The `Dockerfile` builds the image: TypeScript compiled and the tests and typecheck run in a build stage, then a `node:lts-slim` runtime that runs as the `node` user (uid 1000) in `Africa/Johannesburg` time. `.github/workflows/image.yml` tests and builds it on every PR and pushes `ghcr.io/lekkertech/bender:sha-<commit>` on a push to `master` or `deploy-test/**` and on the weekly refresh (below).
 
 State stays outside the image. Mount `.env` read-only at `/app/.env` and a writable `data/` (owned by uid 1000) at `/app/data`; the mounted `data/` replaces the image's, so it must hold `holidays/` and `chat-config.json` too.
 
@@ -144,3 +144,12 @@ docker run -d --name slack-bot --restart unless-stopped --init --stop-signal SIG
 ```
 
 `--init` matters: node as PID 1 ignores SIGINT, so without it `docker stop` waits out its timeout and kills the bot (21 s against 1 s, measured). Only one copy may run per Slack app, because each copy keeps its own `data/store.json`. Stop the old process before starting the container. With an invalid token the process logs `invalid_auth` and exits 1.
+
+#### Weekly refresh on the OmniVerify host
+
+On the OmniVerify Docker host the bot is the `slack-bot` service of OmniVerify's compose file (the OmniVerify backend repo, `docs/specs/containers.md`). `image.yml` rebuilds it every Saturday at 10:53 UTC (`cron: '53 10 * * 6'`, after OmniVerify's 10:23 and ProFlight's 10:41), or on a push to `deploy-test/refresh`:
+
+- The build stage runs `npm update` within the ranges in `package.json` instead of `npm ci` (`UPDATE_DEPS=true`), with `--pull --no-cache`; the typecheck and tests run on the updated packages, and the runtime stage installs from the lock the build stage wrote. The tag is `sha-<commit>-r<run>`.
+- The `stage` job installs `scripts/deploy-container.sh` as `/srv/slack-bot/deploy.sh` on the host in the `DEPLOY_TEST_HOST` secret (SSH as `forge` on 1979 with `DEPLOY_TEST_SSH_KEY`) and runs `omniverify-stage-refresh slack-bot <image>` there, which pulls the image and writes `/srv/omniverify/refresh-slack-bot.pending`. The host's `omniverify-refresh.timer` deploys it at 01:45 SAST, after OmniVerify and ProFlight.
+- `deploy-container.sh <image>`: under OmniVerify's `deploy.lock`, sets `SLACK_BOT_IMAGE` in `/srv/omniverify/compose.env`. A running bot is recreated and must still be running with no restart 20 s later, or the previous image comes back. A bot that is not running (the new host before the switch) only gets the new image name. Older bender images are removed, keeping this and the previous one.
+- The stage script refuses production's droplet until the switch. The schedule fires only once the workflow is on `master`; a Saturday with no `DEPLOY_TEST_HOST` secret still tests and pushes the image, and its `stage` job fails at its first line.
