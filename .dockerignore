@@ -1,0 +1,12 @@
+.git
+.github
+.vscode
+.env
+.env.*
+!.env.example
+node_modules
+dist
+coverage
+data/store.json
+data/*.tmp
+data/*.bak-*
