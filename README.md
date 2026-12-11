@@ -138,9 +138,9 @@ The `Dockerfile` builds the image: TypeScript compiled and the tests and typeche
 State stays outside the image. Mount `.env` read-only at `/app/.env` and a writable `data/` (owned by uid 1000) at `/app/data`; the mounted `data/` replaces the image's, so it must hold `holidays/` and `chat-config.json` too.
 
 ```bash
-docker run -d --name slack-bot --restart unless-stopped --stop-signal SIGINT \
+docker run -d --name slack-bot --restart unless-stopped --init --stop-signal SIGINT \
   -v /srv/slack-bot/app.env:/app/.env:ro -v /srv/slack-bot/data:/app/data \
   ghcr.io/lekkertech/bender:sha-<commit>
 ```
 
-Only one copy may run per Slack app, because each copy keeps its own `data/store.json`. Stop the old process before starting the container. With an invalid token the process logs `invalid_auth` and exits 1.
+`--init` matters: node as PID 1 ignores SIGINT, so without it `docker stop` waits out its timeout and kills the bot (21 s against 1 s, measured). Only one copy may run per Slack app, because each copy keeps its own `data/store.json`. Stop the old process before starting the container. With an invalid token the process logs `invalid_auth` and exits 1.
