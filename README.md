@@ -130,3 +130,17 @@ pm2 logs slack-bot-ts
 pm2 restart slack-bot-ts
 pm2 status
 ```
+
+### Option 3: Docker
+
+The `Dockerfile` builds the image: TypeScript compiled and the tests and typecheck run in a build stage, then a `node:lts-slim` runtime that runs as the `node` user (uid 1000) in `Africa/Johannesburg` time. `.github/workflows/image.yml` tests and builds it on every PR and pushes `ghcr.io/lekkertech/bender:sha-<commit>` on a push to `master` or `deploy-test/**`.
+
+State stays outside the image. Mount `.env` read-only at `/app/.env` and a writable `data/` (owned by uid 1000) at `/app/data`; the mounted `data/` replaces the image's, so it must hold `holidays/` and `chat-config.json` too.
+
+```bash
+docker run -d --name slack-bot --restart unless-stopped --stop-signal SIGINT \
+  -v /srv/slack-bot/app.env:/app/.env:ro -v /srv/slack-bot/data:/app/data \
+  ghcr.io/lekkertech/bender:sha-<commit>
+```
+
+Only one copy may run per Slack app, because each copy keeps its own `data/store.json`. Stop the old process before starting the container. With an invalid token the process logs `invalid_auth` and exits 1.
