@@ -96,7 +96,7 @@ jobs:
   stage:
     name: Stage the weekly refresh on the Docker host
     needs: build
-    if: github.event_name == 'schedule' || github.ref == 'refs/heads/deploy-test/refresh'
+    if: always() && needs.build.result == 'success' && (github.event_name == 'schedule' || github.ref == 'refs/heads/deploy-test/refresh')
     runs-on: ubuntu-latest
     concurrency:
       group: image-deploy-${{ startsWith(github.ref, 'refs/heads/deploy-test/') && 'test' || 'production' }}
