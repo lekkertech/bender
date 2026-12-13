@@ -10,6 +10,7 @@ on:
       - master
   schedule:
     - cron: '53 10 * * 6'
+    - cron: '40 21 * * *'
 
 concurrency:
   group: image-${{ github.ref }}
@@ -25,8 +26,31 @@ env:
   TAG: sha-${{ github.event.pull_request.head.sha || github.sha }}${{ (github.event_name == 'schedule' || github.ref == 'refs/heads/deploy-test/refresh') && format('-r{0}', github.run_number) || '' }}
 
 jobs:
+  security-check:
+    name: Security updates pending in the running image
+    if: github.event_name == 'schedule' && github.event.schedule == '40 21 * * *'
+    runs-on: ubuntu-latest
+    outputs:
+      pending: ${{ steps.check.outputs.pending }}
+    steps:
+      - name: Count security updates in the host's running image
+        id: check
+        env:
+          DEPLOY_HOST: ${{ secrets.FORGE_SERVER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 600 /dev/null "$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/deploy_key"
+          pending=$(ssh -i "$RUNNER_TEMP/deploy_key" -p 1979 -o BatchMode=yes -o StrictHostKeyChecking=accept-new "forge@$DEPLOY_HOST" \
+            "sudo -n /usr/local/sbin/omniverify-security-pending SLACK_BOT_IMAGE")
+          echo "pending=$pending" >> "$GITHUB_OUTPUT"
+          echo "$pending security updates pending"
+
   build:
     name: Test and build the image
+    needs: security-check
+    if: always() && (needs.security-check.result == 'skipped' || (needs.security-check.result == 'success' && needs.security-check.outputs.pending != '0'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
