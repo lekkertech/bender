@@ -23,6 +23,7 @@ permissions:
 env:
   IMAGE: ghcr.io/${{ github.repository }}
   REFRESH: ${{ github.event_name == 'schedule' || github.ref == 'refs/heads/deploy-test/refresh' }}
+  UPDATE_DEPS: ${{ (github.event_name == 'schedule' && github.event.schedule != '40 21 * * *') || github.ref == 'refs/heads/deploy-test/refresh' }}
   TAG: sha-${{ github.event.pull_request.head.sha || github.sha }}${{ (github.event_name == 'schedule' || github.ref == 'refs/heads/deploy-test/refresh') && format('-r{0}', github.run_number) || '' }}
 
 jobs:
@@ -74,7 +75,7 @@ jobs:
           target: test
           platforms: linux/amd64
           provenance: false
-          build-args: UPDATE_DEPS=${{ env.REFRESH }}
+          build-args: UPDATE_DEPS=${{ env.UPDATE_DEPS }}
           pull: ${{ env.REFRESH == 'true' }}
           no-cache: ${{ env.REFRESH == 'true' }}
           cache-from: type=gha,scope=bender
@@ -87,7 +88,7 @@ jobs:
           platforms: linux/amd64
           provenance: false
           push: ${{ github.event_name != 'pull_request' }}
-          build-args: UPDATE_DEPS=${{ env.REFRESH }}
+          build-args: UPDATE_DEPS=${{ env.UPDATE_DEPS }}
           tags: ${{ env.IMAGE }}:${{ env.TAG }}
           pull: ${{ env.REFRESH == 'true' }}
           no-cache-filters: ${{ env.REFRESH == 'true' && 'release' || '' }}
