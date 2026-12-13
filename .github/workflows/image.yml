@@ -70,12 +70,12 @@ jobs:
           cache-from: type=gha,scope=bender
 
   stage:
-    name: Stage the weekly refresh on the test server
+    name: Stage the weekly refresh on the Docker host
     needs: build
     if: github.event_name == 'schedule' || github.ref == 'refs/heads/deploy-test/refresh'
     runs-on: ubuntu-latest
     concurrency:
-      group: image-deploy-test
+      group: image-deploy-${{ startsWith(github.ref, 'refs/heads/deploy-test/') && 'test' || 'production' }}
       cancel-in-progress: false
     steps:
       - name: Checkout repository
@@ -83,11 +83,11 @@ jobs:
 
       - name: Stage the image for the host's 01:45 SAST refresh
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_TEST_HOST }}
-          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_TEST_SSH_KEY }}
+          DEPLOY_HOST: ${{ startsWith(github.ref, 'refs/heads/deploy-test/') && secrets.DEPLOY_TEST_HOST || secrets.FORGE_SERVER }}
+          SSH_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/heads/deploy-test/') && secrets.DEPLOY_TEST_SSH_KEY || secrets.SSH_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          [ -n "$DEPLOY_HOST" ] || { echo "::error::DEPLOY_TEST_HOST is not set"; exit 1; }
+          [ -n "$DEPLOY_HOST" ] || { echo "::error::no deploy host secret for $GITHUB_REF"; exit 1; }
           install -m 600 /dev/null "$RUNNER_TEMP/deploy_key"
           printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/deploy_key"
           host() { ssh -i "$RUNNER_TEMP/deploy_key" -p 1979 -o BatchMode=yes -o StrictHostKeyChecking=accept-new "forge@$DEPLOY_HOST" "$@"; }
